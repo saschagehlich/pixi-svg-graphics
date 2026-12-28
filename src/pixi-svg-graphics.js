@@ -349,23 +349,18 @@ SVGGraphics.prototype.drawLineNode = function (graphics, node) {
 SVGGraphics.prototype.drawPolylineNode = function (graphics, node) {
   this.parseSvgAttributes(graphics, node)
 
-  var reg = '(-?[\\d\\.?]+),(-?[\\d\\.?]+)'
-  var points = node.getAttribute('points').match(new RegExp(reg, 'g'))
+  var points = (node.getAttribute('points') || '').trim()
+  if (!points) return
 
-  var point
-  for (var i = 0, len = points.length; i < len; i++) {
-    point = points[i]
-    var coords = point.match(new RegExp(reg))
+  var values = points.split(/\s*,\s*|\s+/)
+  if (values.length % 2 || values.indexOf('') !== -1) return
+  var coords = values.map(Number)
+  if (!coords.every(isFinite)) return
 
-    coords[1] = parseScientific(coords[1])
-    coords[2] = parseScientific(coords[2])
-
-    if (i === 0) {
-      graphics.moveTo(coords[1], coords[2])
-      graphics.currentPath.shape.closed = false
-    } else {
-      graphics.lineTo(coords[1], coords[2])
-    }
+  graphics.moveTo(coords[0], coords[1])
+  graphics.currentPath.shape.closed = false
+  for (var i = 2; i < coords.length; i += 2) {
+    graphics.lineTo(coords[i], coords[i + 1])
   }
 }
 
